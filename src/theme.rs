@@ -1383,10 +1383,17 @@ fn font_dirs() -> Vec<std::path::PathBuf> {
     #[cfg(all(unix, not(target_os = "macos")))]
     dirs.extend(["/usr/share/fonts", "/usr/local/share/fonts"].map(Into::into));
     if let Some(home) = std::env::var_os("HOME") {
+        // MNYA Music: a font double-clicked in Finder (Font Book) goes to ~/Library/Fonts.
+        #[cfg(target_os = "macos")]
+        dirs.push(std::path::PathBuf::from(&home).join("Library/Fonts"));
         dirs.push(std::path::PathBuf::from(home).join(".local/share/fonts"));
     }
     dirs
 }
+
+/// MNYA Music: the font the whole app (interface and lyrics, Arabic and English) uses
+/// until another is picked in Settings › Appearance. Installed on the Mac, not bundled.
+pub const MNYA_DEFAULT_FONT: &str = "thmanyah sans";
 
 /// Every upright, normal-width face of a text font, by family. Only names and
 /// attributes are read; nothing stays mapped.

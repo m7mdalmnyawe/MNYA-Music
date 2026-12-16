@@ -386,6 +386,10 @@ impl App {
     /// Automatic update checks: shortly after launch, then every six hours.
     pub(super) fn tick_updates(&mut self, ctx: &egui::Context, now: f64) {
         use crate::update::{State, Updater};
+        // MNYA Music is a personal build: an update from the stock releases would replace it.
+        if crate::MNYA_BUILD {
+            return;
+        }
         if self.updater.is_none() {
             let c = ctx.clone();
             self.updater = Some(Updater::new(self.backend.data_dir(), self.update_nightly, move || c.request_repaint()));

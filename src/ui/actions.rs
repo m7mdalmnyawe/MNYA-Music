@@ -904,9 +904,18 @@ impl App {
             return;
         }
         // Not on for a song without lyrics: now playing shows its artwork instead.
+        // MNYA Music: the queue beside them stays when the lyrics go, and stays beside
+        // them when they come back over it.
         if self.np_open && self.np_tab == NpTab::Lyrics && !self.no_lyrics() {
-            self.np_tab = NpTab::Art;
+            self.np_tab = if self.np_queue_beside { NpTab::UpNext } else { NpTab::Art };
         } else {
+            if self.np_open {
+                match self.np_tab {
+                    NpTab::UpNext => self.np_queue_beside = true,
+                    NpTab::Art => self.np_queue_beside = false,
+                    _ => {}
+                }
+            }
             (self.np_open, self.np_tab) = (true, NpTab::Lyrics);
         }
     }
@@ -930,12 +939,23 @@ impl App {
 
     /// In now playing the queue is its Up next panel; elsewhere, the side panel.
     pub(super) fn queue_shown(&self) -> bool {
-        if self.np_open { self.np_tab == NpTab::UpNext } else { self.queue_open }
+        if self.np_open { self.np_tab == NpTab::UpNext || self.lyrics_with_queue() } else { self.queue_open }
     }
 
+    /// MNYA Music: now playing shows the lyrics and Up next side by side.
+    pub(super) fn lyrics_with_queue(&self) -> bool {
+        self.np_tab == NpTab::Lyrics && self.np_queue_beside
+    }
+
+    /// MNYA Music: on the lyrics, the queue comes and goes beside them; otherwise the
+    /// queue alone, or nothing.
     pub(super) fn toggle_queue(&mut self) {
         if self.np_open {
-            self.np_tab = if self.queue_shown() { NpTab::Art } else { NpTab::UpNext };
+            match self.np_tab {
+                NpTab::Lyrics => self.np_queue_beside = !self.np_queue_beside,
+                NpTab::UpNext => self.np_tab = NpTab::Art,
+                _ => self.np_tab = NpTab::UpNext,
+            }
         } else {
             self.queue_open = !self.queue_open;
         }

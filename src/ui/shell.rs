@@ -618,7 +618,9 @@ fn logo_in_bar(tb: &crate::preset::TopBarLook, rail: bool, row_w: f32) -> bool {
 fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> Rect {
     let c = if logo.logo_color.is_empty() { theme::text() } else { crate::preset::paint(&logo.logo_color, accent) };
     ui.spacing_mut().item_spacing.x = 0.0;
-    match logo.logo_text.rsplit_once(' ').filter(|_| !logo.logo_color2.is_empty()) {
+    // MNYA Music: the app's own name in place of the theme's.
+    let name = if logo.logo_text.is_empty() { "" } else { crate::APP_NAME };
+    match name.rsplit_once(' ').filter(|_| !logo.logo_color2.is_empty()) {
         Some((first, last)) => {
             let r1 = ui.label(egui::RichText::new(format!("{first} ")).font(theme::bold(17.0)).color(c)).rect;
             // The second colour is for dark pages.
@@ -626,7 +628,7 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
             let r2 = ui.label(egui::RichText::new(last).font(theme::bold(17.0)).color(last_color)).rect;
             r1.union(r2)
         }
-        None => ui.label(egui::RichText::new(&logo.logo_text).font(theme::bold(17.0)).color(c)).rect,
+        None => ui.label(egui::RichText::new(name).font(theme::bold(17.0)).color(c)).rect,
     }
 }
 

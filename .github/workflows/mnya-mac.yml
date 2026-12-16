@@ -1,0 +1,49 @@
+# MNYA Music: a personal macOS build of ytm-rs. Run by hand (Actions › Build MNYA Music › Run workflow).
+name: Build MNYA Music
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Build number, for the file name (v1, v2, …)"
+        required: true
+        default: "v1"
+      arch:
+        description: "aarch64 (Apple silicon) or x86_64 (Intel)"
+        required: true
+        default: "aarch64"
+jobs:
+  macos:
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      ARCH: ${{ inputs.arch }}
+      BUILD: ${{ inputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ inputs.arch }}-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ inputs.arch }}
+      - name: Build
+        run: cargo build --release --locked --target "$ARCH-apple-darwin"
+      - name: Disk image
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          stage="out/stage"
+          mkdir -p "$stage"
+          sh macos/bundle.sh "target/$ARCH-apple-darwin/release/ytm-rs" "$version" "$stage"
+          cp LICENSE "$stage/LICENSE.txt"
+          cp MNYA-NOTES.md "$stage/About MNYA Music.txt"
+          ln -s /Applications "$stage/Applications"
+          for try in 1 2 3; do
+            hdiutil create -volname "MNYA Music" -srcfolder "$stage" -ov -format UDZO "out/MNYA-Music-$BUILD-macos-$ARCH.dmg" && break
+            sleep 10
+          done
+          [ -f "out/MNYA-Music-$BUILD-macos-$ARCH.dmg" ]
+      - uses: actions/upload-artifact@v5
+        with:
+          name: MNYA-Music-${{ inputs.build }}-macos-${{ inputs.arch }}
+          path: out/MNYA-Music-${{ inputs.build }}-macos-${{ inputs.arch }}.dmg
+          if-no-files-found: error

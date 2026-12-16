@@ -1003,6 +1003,9 @@ pub struct App {
     // now playing
     np_open: bool,
     np_tab: NpTab,
+    /// MNYA Music: Up next beside the lyrics, on the Lyrics tab (the lyrics and queue
+    /// buttons both lit). Off: the lyrics alone.
+    np_queue_beside: bool,
     related: related::State,
     suggested: suggested::State,
     /// Settings › Content: the suggested songs under your own playlists.
@@ -1277,7 +1280,9 @@ impl App {
     ) -> Self {
         let get = |k: &str| storage.and_then(|s| s.get_string(k));
         // Dev hook: YTM_FONT=<font name> tries a font without saving it.
-        theme::set_font_choice(&dev_var("YTM_FONT").map(str::to_owned).or_else(|| get("font")).unwrap_or_default());
+        // MNYA Music keeps its font under its own key, so the stock app's saved choice
+        // doesn't override Thmanyah Sans.
+        theme::set_font_choice(&dev_var("YTM_FONT").map(str::to_owned).or_else(|| get("mnya_font")).unwrap_or_else(|| theme::MNYA_DEFAULT_FONT.to_owned()));
         theme::set_lyric_font_choice(&get("lyric_font").unwrap_or_default());
         let discord_enabled = get("discord_enabled").is_none_or(|v| v == "1");
         let remote_enabled = get("remote_enabled").is_some_and(|v| v == "1");
@@ -1670,6 +1675,7 @@ impl App {
             autoscroll: autoscroll::Autoscroll::default(),
             np_open: false,
             np_tab: if get("np_art").is_some_and(|v| v == "1") { NpTab::Art } else { NpTab::Lyrics },
+            np_queue_beside: get("np_queue_beside").is_none_or(|v| v == "1"),
             related: Default::default(),
             queue_open: get("queue_open").is_some_and(|v| v == "1"),
             suggested: Default::default(),
@@ -3331,7 +3337,7 @@ impl App {
             storage.set_string("theme", self.theme_id.clone());
         }
         if dev_var("YTM_FONT").is_none() {
-            storage.set_string("font", theme::font_choice());
+            storage.set_string("mnya_font", theme::font_choice());
         }
         storage.set_string("lyric_font", theme::lyric_font_choice());
         storage.set_string("accent_controls", b(self.accent_controls));
@@ -3386,6 +3392,7 @@ impl App {
             self.lyric_prefs.save(storage);
         }
         storage.set_string("np_art", b(self.np_tab == NpTab::Art));
+        storage.set_string("np_queue_beside", b(self.np_queue_beside));
         // Background test runs leave the user's real "last song" alone unless asked, and
         // where long tracks were left.
         let test_run = std::env::var_os("YTM_BACKGROUND").is_some() && std::env::var_os("YTM_SAVE_SESSION").is_none();
