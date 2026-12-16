@@ -11,6 +11,12 @@ on:
         description: "aarch64 (Apple silicon) or x86_64 (Intel)"
         required: true
         default: "aarch64"
+      publish:
+        description: "Publish the dmg as a GitHub Release (tag = build)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
 jobs:
   macos:
     runs-on: macos-latest
@@ -47,3 +53,11 @@ jobs:
           name: MNYA-Music-${{ inputs.build }}-macos-${{ inputs.arch }}
           path: out/MNYA-Music-${{ inputs.build }}-macos-${{ inputs.arch }}.dmg
           if-no-files-found: error
+      - name: Publish release
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/$BUILD.md"
+          gh release create "$BUILD" "out/MNYA-Music-$BUILD-macos-$ARCH.dmg" \
+            --target "$GITHUB_SHA" --title "MNYA Music $BUILD" --notes-file "$notes"
